@@ -159,7 +159,7 @@
 .story__mentions { padding: 15px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, #fff 78%, transparent); }
 .story__mentions-label { margin: 0 0 9px; color: var(--accent); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase; }
 .story__mentions ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; margin: 0; padding: 0; list-style: none; }
-.story__mentions a { color: var(--fg); font-family: var(--font-mono); font-size: 11px; text-decoration: none; text-decoration-color: color-mix(in srgb, var(--accent) 65%, transparent); text-underline-offset: 3px; }
+.story__mentions a { display: block; color: var(--fg); font-family: var(--font-mono); font-size: 11px; line-height: 1.45; text-decoration: none; text-decoration-color: color-mix(in srgb, var(--accent) 65%, transparent); text-underline-offset: 3px; }
 .story__mentions a:hover { color: var(--accent); }
 .story__mentions a:focus-visible { color: var(--accent); outline: none; text-decoration-line: underline; }
 .story__mentions a span { color: var(--muted); }

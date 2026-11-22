@@ -2,57 +2,24 @@
 import "../styles/global.css";
 import Analytics from "@vercel/analytics/astro";
 import SpeedInsights from "@vercel/speed-insights/astro";
-import { getLatestRelease } from "../lib/version";
 
 type Props = {
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
+  noIndex?: boolean;
 };
 
-const {
-  title = "marka.md — your local markdown for AI context",
-  description = "a calm, local markdown editor built for the notes and context bundles you share with claude. collect, stage, write, share. macOS, Windows, Linux, open source, MIT.",
-} = Astro.props;
+const { title, description, noIndex = false } = Astro.props;
 
 // Google Search Console verification — set GSC_VERIFICATION in Vercel env to
 // the code from the "HTML tag" verification method (just the content value).
 // If unset, the meta tag is omitted.
 const gscVerification = import.meta.env.GSC_VERIFICATION as string | undefined;
-const siteUrl = "https://markamd.vercel.app";
-const canonical = new URL(Astro.url.pathname, siteUrl).toString();
-const socialImage = `${siteUrl}/social-card.png`;
-const { tag: version, downloadUrl } = await getLatestRelease();
-
-const softwareSchema = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "marka.md",
-  alternateName: ["markamd", "marka md", "marka-md"],
-  description:
-    "a calm, local markdown editor built for the notes and context bundles you share with claude and other ai assistants. local-first, no telemetry, MIT licensed.",
-  url: siteUrl,
-  downloadUrl,
-  image: socialImage,
-  applicationCategory: "ProductivityApplication",
-  applicationSubCategory: "Markdown Editor",
-  operatingSystem: "macOS, Windows, Linux",
-  softwareVersion: version.replace(/^v/, ""),
-  license: "https://opensource.org/licenses/MIT",
-  author: {
-    "@type": "Person",
-    name: "Matt Enarle",
-    url: "https://github.com/mattenarle10",
-  },
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  sameAs: [
-    "https://github.com/mattenarle10/markamd",
-    "https://alternativeto.net/software/marka-md/",
-  ],
-};
+const site = Astro.site ?? Astro.url.origin;
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+const canonical = new URL(pathname, site).href;
+const socialImage = new URL("/social-card.png", site).href;
+const socialImageAlt = "marka.md, a local-first Markdown editor";
 ---
 
 <!doctype html>
@@ -61,30 +28,30 @@ const softwareSchema = {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="keywords" content="markamd, marka.md, marka md, markdown editor, ai context editor, claude context, claude.md editor, local markdown, tauri markdown app, macos markdown editor, windows markdown editor, linux markdown editor, open source markdown" />
     <meta name="author" content="Matt Enarle" />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:site_name" content="marka.md (markamd)" />
+    {noIndex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content="marka.md" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage} />
-    <meta property="og:image:alt" content="marka.md — local-first markdown editor social card" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={socialImageAlt} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content={socialImageAlt} />
     {gscVerification ? (
       <meta name="google-site-verification" content={gscVerification} />
     ) : null}
     <link rel="icon" type="image/png" href="/mascot/logo.png" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
     <title>{title}</title>
-    <script
-      type="application/ld+json"
-      set:html={JSON.stringify(softwareSchema)}
-    />
+    <slot name="head" />
   </head>
   <body class="bg-bg text-fg">
     <slot />

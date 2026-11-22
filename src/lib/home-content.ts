@@ -1,6 +1,7 @@
 import type { FeaturedLink, Feature, Shortcut, Step, ThemeFamily } from "./home-types";
 
 export const repoUrl = "https://github.com/mattenarle10/markamd";
+export const winstallUrl = "https://winstall.app/apps/mattenarle10.markamd";
 
 export const features: Feature[] = [
   {
@@ -69,8 +70,9 @@ export const steps: Step[] = [
 export const featured: FeaturedLink[] = [
   {
     name: "AlternativeTo",
-    meta: "5★ user review",
+    meta: "app listing",
     href: "https://alternativeto.net/software/marka-md/about/",
+    listing: true,
   },
   {
     name: "kachibito.net",
@@ -93,9 +95,27 @@ export const featured: FeaturedLink[] = [
     href: "https://webappsmagazine.blogspot.com/2026/06/markamd-leditor-markdown-minimalista-e.html",
   },
   {
-    name: "awesome-markdown-editors",
-    meta: "merged",
+    name: "Awesome Markdown Editors",
+    meta: "editor directory",
     href: "https://github.com/mundimark/awesome-markdown-editors",
+  },
+  {
+    name: "winstall",
+    meta: "Windows package",
+    href: winstallUrl,
+    listing: true,
+  },
+  {
+    name: "Made with React.js",
+    meta: "project showcase",
+    href: "https://madewithreactjs.com/markamd",
+    listing: true,
+  },
+  {
+    name: "AppsXi",
+    meta: "macOS app listing",
+    href: "https://appsxi.com/apps/marka-md",
+    listing: true,
   },
 ];
 

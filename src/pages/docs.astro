@@ -4,10 +4,10 @@ import SiteNav from "../components/SiteNav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import DocAction from "../components/DocAction.astro";
 import TerminalCommand from "../components/TerminalCommand.astro";
+import { repoUrl, winstallUrl } from "../lib/home-content";
 import { getLatestRelease } from "../lib/version";
 import "../styles/pages/docs.css";
 
-const repoUrl = "https://github.com/mattenarle10/markamd";
 const { tag: version, releasesPageUrl } = await getLatestRelease();
 
 const nav = [
@@ -42,8 +42,8 @@ const shortcuts = [
 ---
 
 <Layout
-  title="docs · marka.md"
-  description="learn the marka.md workflow: local markdown, live preview, file tabs, context bundles, export, and shortcuts."
+  title="marka.md Docs — Installation, Markdown Preview & Shortcuts"
+  description="Install marka.md on macOS, Windows, or Linux. Learn to edit and preview Markdown, bundle notes for AI, export documents, and use keyboard shortcuts."
 >
   <SiteNav />
 
@@ -89,10 +89,11 @@ const shortcuts = [
           ownership of the project structure on disk.
         </p>
         <p>
-          On macOS, you can install from the DMG or use Homebrew:
+          On macOS, install from the DMG or run
           <code>brew install --cask mattenarle10/tap/marka-md</code>. Homebrew users
-          can update with <code>brew update && brew upgrade --cask marka-md</code>;
-          the signed in-app updater remains available too.
+          can update with <code>brew update && brew upgrade --cask marka-md</code>
+          or use the signed in-app updater.
+          Linux packages are on the <a href={releasesPageUrl}>latest GitHub release</a>.
         </p>
         <h3 id="windows-install">windows · WinGet</h3>
         <p>Install marka.md from the WinGet community repository:</p>
@@ -102,7 +103,8 @@ const shortcuts = [
         <p>
           The WinGet package may trail the latest GitHub release. You can also use
           the Windows installer from the download menu for the latest release.
-          <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/mattenarle10/markamd">View the package manifests ↗</a>
+          <a href={winstallUrl}>View marka.md on winstall</a> or
+          <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/mattenarle10/markamd">browse the WinGet package manifests</a>.
         </p>
         <ol class="docs__steps">
           <li>

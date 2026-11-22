@@ -7,6 +7,7 @@ export type FeaturedLink = {
   name: string;
   meta: string;
   href: string;
+  listing?: boolean;
 };
 
 export type ReleaseHighlight = {

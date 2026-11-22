@@ -21,9 +21,48 @@ const linuxHref = linuxUrl || releasesPageUrl;
 const hasMacIntel = macIntelUrl.length > 0;
 const hasWindows = windowsUrl.length > 0;
 const hasLinux = linuxUrl.length > 0;
+
+const title = "marka.md — Free, local-first Markdown editor";
+const description = "Write Markdown with live preview and bundle notes for AI. marka.md is free, open source, and keeps files local on macOS, Windows, and Linux.";
+const siteUrl = (Astro.site ?? new URL("/", Astro.url)).href;
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "marka.md",
+      alternateName: "markamd",
+      url: siteUrl,
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "marka.md",
+      description,
+      url: siteUrl,
+      downloadUrl: [macUrl, macIntelUrl, windowsUrl, linuxUrl].filter(Boolean),
+      image: new URL("/social-card.png", siteUrl).href,
+      applicationCategory: "UtilitiesApplication",
+      applicationSubCategory: "Markdown editor",
+      operatingSystem: "macOS, Windows, Linux",
+      license: "https://opensource.org/licenses/MIT",
+      author: {
+        "@type": "Person",
+        name: "Matt Enarle",
+        url: "https://github.com/mattenarle10",
+      },
+      offers: {
+        "@type": "Offer",
+        price: 0,
+        priceCurrency: "USD",
+      },
+      sameAs: [repoUrl, ...featured.filter(({ listing }) => listing).map(({ href }) => href)],
+    },
+  ],
+};
 ---
 
-<Layout>
+<Layout {title} {description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
   <HomeNav repoUrl={repoUrl} macHref={macHref} version={version} />
   <HorizontalStory
     version={version}
