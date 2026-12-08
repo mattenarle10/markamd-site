@@ -42,8 +42,8 @@ const shortcuts = [
 ---
 
 <Layout
-  title="marka.md Docs — Installation, Markdown Preview & Shortcuts"
-  description="Install marka.md on macOS, Windows, or Linux. Learn to edit and preview Markdown, bundle notes for AI, export documents, and use keyboard shortcuts."
+  title="marka.md Docs — Install, Preview Markdown, and Bundle Notes for AI"
+  description="Install marka.md on macOS, Windows, or Linux. Learn to preview Markdown, paste images from the clipboard, and bundle local notes for AI tools."
 >
   <SiteNav />
 
@@ -64,11 +64,10 @@ const shortcuts = [
       <header class="docs__hero" id="introduction">
         <div class="docs__hero-copy">
           <p class="docs__eyebrow">the marka manual</p>
-          <h1>local markdown for the work you actually want to share.</h1>
+          <h1>marka.md user guide</h1>
           <p class="docs__lede">
-            Marka is a desktop markdown editor for plain files, live preview, and clean
-            AI context bundles. It stays local, keeps the interface quiet, and leaves
-            your notes as regular files on disk.
+            Install marka.md, edit and preview Markdown, and copy selected notes into
+            a bundle for your AI tools. Your notes are regular files on disk.
           </p>
           <div class="docs__meta" aria-label="project facts">
             <span>local-first</span>
@@ -204,16 +203,25 @@ const shortcuts = [
               lists, and fenced code blocks without breaking your flow.
             </p>
           </div>
+          <div id="paste-images">
+            <h3>paste an image from the clipboard</h3>
+            <p>
+              Save your note as a Markdown file, then paste an image into the editor
+              with <kbd>⌘V</kbd> on macOS or <kbd>Ctrl+V</kbd> on Windows and Linux.
+              marka.md saves the image beside the note and inserts a relative Markdown
+              image reference. Keep the image and note together when you move or share them.
+            </p>
+          </div>
         </div>
       </section>
 
       <section class="docs__section docs__section--focus" id="context-bundles">
-        <h2>context bundles</h2>
+        <h2>bundle Markdown notes for AI</h2>
         <p>
-          The context tray is the main Marka workflow. Stage related markdown files from
-          the sidebar, then copy a single bundle with relative paths and estimated token
-          counts. It is built for passing project notes, specs, changelogs, and drafts to
-          another tool without copy-pasting fragments one by one.
+          Stage related Markdown files from the sidebar and review the estimated token
+          count in the context tray. Copy the bundle to your clipboard, then paste it
+          into the AI tool you use. The bundle includes each file's relative path
+          and contents.
         </p>
         <pre><code>path/to/file.md
 
