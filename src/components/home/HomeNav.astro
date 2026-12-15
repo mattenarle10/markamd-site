@@ -18,7 +18,7 @@ const { repoUrl, macHref, version } = Astro.props;
       <a href="/docs" class="nav__link">docs</a>
       <a href="#story-proof" class="nav__link">faq</a>
       <a href={repoUrl} target="_blank" rel="noopener" class="nav__link">github</a>
-      <a href={macHref} target="_blank" rel="noopener" class="nav__cta">
+      <a href={macHref} target="_blank" rel="noopener" class="nav__cta" data-platform-download>
         download {version}
         <span aria-hidden>↓</span>
       </a>

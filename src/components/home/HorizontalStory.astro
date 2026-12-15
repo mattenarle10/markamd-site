@@ -1,6 +1,6 @@
 ---
 import AppPreview from "../AppPreview.astro";
-import { AppleIcon, GithubIcon } from "../icons";
+import { DownloadIcon, GithubIcon } from "../icons";
 import type { FeaturedLink, RepoStats, Step } from "../../lib/home-types";
 import DownloadMenu from "./DownloadMenu.astro";
 import StoryAmbient from "./StoryAmbient.astro";
@@ -11,6 +11,7 @@ type Props = {
   macHref: string;
   macIntelHref: string;
   windowsHref: string;
+  windowsArm64Href: string;
   linuxHref: string;
   releasesPageUrl: string;
   hasMacIntel: boolean;
@@ -22,7 +23,7 @@ type Props = {
 };
 
 const {
-  version, repoUrl, macHref, macIntelHref, windowsHref, linuxHref, releasesPageUrl,
+  version, repoUrl, macHref, macIntelHref, windowsHref, windowsArm64Href, linuxHref, releasesPageUrl,
   hasMacIntel, hasWindows, hasLinux, steps, stats, featured,
 } = Astro.props;
 
@@ -58,7 +59,7 @@ const chapters = [
           <h1 id="story-start-title">write markdown.<br />share with ai.<br /><span class="accent">nothing leaves your machine.</span></h1>
           <p>marka.md is a free, open-source Markdown editor for macOS, Windows, and Linux. Edit with live preview and bundle local notes for your AI tools.</p>
           <div class="story__actions">
-            <DownloadMenu {...{ version, macHref, macIntelHref, windowsHref, linuxHref, releasesPageUrl, hasMacIntel, hasWindows, hasLinux }} />
+            <DownloadMenu {...{ version, macHref, macIntelHref, windowsHref, windowsArm64Href, linuxHref, releasesPageUrl, hasMacIntel, hasWindows, hasLinux }} />
             <a href={repoUrl} target="_blank" rel="noopener" class="btn btn--ghost"><GithubIcon size={14} /> view source</a>
           </div>
           <p class="story__fineprint">notarized · auto-updating · {version} · MIT · no telemetry</p>
@@ -133,7 +134,7 @@ const chapters = [
           <p class="story__terminal"><code>marka open notes.md</code><br /><a href="/docs#terminal">open from your terminal · macOS ↗</a></p>
           {hasWindows && <p class="story__terminal"><a href="/docs#windows-install">install with WinGet · Windows ↗</a></p>}
           <div class="story__actions">
-            <a href={macHref} target="_blank" rel="noopener" class="btn btn--accent"><AppleIcon size={14} /> download {version}</a>
+            <a href={macHref} target="_blank" rel="noopener" class="btn btn--accent" data-platform-download><DownloadIcon size={14} /> download {version}</a>
             <a href={repoUrl} target="_blank" rel="noopener" class="btn btn--ghost"><GithubIcon size={14} /> view on github</a>
           </div>
           <nav class="story__closing-links" aria-label="more marka.md links"><a href="/docs">docs</a><a href="/changelog">changelog</a><a href="/feedback">feedback</a><a href="/privacy">privacy</a></nav>
