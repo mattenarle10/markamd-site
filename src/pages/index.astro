@@ -12,7 +12,7 @@ import {
 } from "../lib/home-content";
 import { getLatestRelease, getRepoStats } from "../lib/version";
 
-const { tag: version, macUrl, macIntelUrl, windowsUrl, linuxUrl, releasesPageUrl } = await getLatestRelease();
+const { tag: version, macUrl, macIntelUrl, windowsUrl, windowsArm64Url, linuxUrl, releasesPageUrl } = await getLatestRelease();
 const stats = await getRepoStats();
 const macHref = macUrl || releasesPageUrl;
 const macIntelHref = macIntelUrl || releasesPageUrl;
@@ -39,7 +39,7 @@ const schema = {
       name: "marka.md",
       description,
       url: siteUrl,
-      downloadUrl: [macUrl, macIntelUrl, windowsUrl, linuxUrl].filter(Boolean),
+      downloadUrl: [macUrl, macIntelUrl, windowsUrl, windowsArm64Url, linuxUrl].filter(Boolean),
       image: new URL("/social-card.png", siteUrl).href,
       applicationCategory: "UtilitiesApplication",
       applicationSubCategory: "Markdown editor",
@@ -70,6 +70,7 @@ const schema = {
     macHref={macHref}
     macIntelHref={macIntelHref}
     windowsHref={windowsHref}
+    windowsArm64Href={windowsArm64Url}
     linuxHref={linuxHref}
     releasesPageUrl={releasesPageUrl}
     hasMacIntel={hasMacIntel}

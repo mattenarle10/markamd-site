@@ -8,7 +8,7 @@ import { repoUrl, winstallUrl } from "../lib/home-content";
 import { getLatestRelease } from "../lib/version";
 import "../styles/pages/docs.css";
 
-const { tag: version, releasesPageUrl } = await getLatestRelease();
+const { tag: version, releasesPageUrl, windowsUrl, windowsArm64Url } = await getLatestRelease();
 
 const nav = [
   { href: "#introduction", label: "introduction" },
@@ -94,8 +94,14 @@ const shortcuts = [
           or use the signed in-app updater.
           Linux packages are on the <a href={releasesPageUrl}>latest GitHub release</a>.
         </p>
-        <h3 id="windows-install">windows · WinGet</h3>
-        <p>Install marka.md from the WinGet community repository:</p>
+        <h3 id="windows-install">windows · installers and WinGet</h3>
+        <p>
+          For Intel or AMD PCs, download the <a href={windowsUrl || releasesPageUrl}>x64 installer</a>.
+          {windowsArm64Url && (
+            <span> For Snapdragon and other Windows on ARM PCs, download the <a href={windowsArm64Url}>ARM64 installer</a>.</span>
+          )}
+        </p>
+        <p>Install the x64 build from the WinGet community repository:</p>
         <TerminalCommand command="winget install --id mattenarle10.markamd --exact --source winget" />
         <p>To check for and install a newer version available through WinGet:</p>
         <TerminalCommand command="winget upgrade --id mattenarle10.markamd --exact --source winget" />

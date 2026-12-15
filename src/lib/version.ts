@@ -19,8 +19,9 @@ export type Release = {
   macUrl: string;
   /** macOS intel .dmg (marka.md_intel.dmg). Empty until v1.3.8 ships intel artifacts. */
   macIntelUrl: string;
-  /** Windows -setup.exe (NSIS), or releases page fallback. Empty when no Windows asset on the release. */
+  /** x64 NSIS or MSI, and native Windows ARM64 NSIS when available. */
   windowsUrl: string;
+  windowsArm64Url: string;
   /** Linux .AppImage (preferred) or .deb. Empty until v1.1.1 ships Linux. */
   linuxUrl: string;
   /** releases listing page — always safe fallback */
@@ -33,6 +34,7 @@ const FALLBACK: Release = {
   macUrl: RELEASES_PAGE,
   macIntelUrl: "",
   windowsUrl: "",
+  windowsArm64Url: "",
   linuxUrl: "",
   releasesPageUrl: RELEASES_PAGE,
 };
@@ -133,9 +135,9 @@ export async function getLatestRelease(): Promise<Release> {
       RELEASES_PAGE;
     const macIntelUrl = intel?.browser_download_url ?? "";
 
-    // Windows: prefer the NSIS installer (-setup.exe); MSI as fallback.
-    const winSetup = assets.find((a) => a.name?.endsWith("-setup.exe"));
-    const winMsi = assets.find((a) => a.name?.endsWith(".msi"));
+    const winSetup = assets.find((a) => a.name?.endsWith("_x64-setup.exe"));
+    const winMsi = assets.find((a) => /_x64(?:_[^/]+)?\.msi$/i.test(a.name ?? ""));
+    const winArm64 = assets.find((a) => a.name?.endsWith("_arm64-setup.exe"));
     const windowsUrl =
       winSetup?.browser_download_url ?? winMsi?.browser_download_url ?? "";
 
@@ -152,6 +154,7 @@ export async function getLatestRelease(): Promise<Release> {
       macUrl,
       macIntelUrl,
       windowsUrl,
+      windowsArm64Url: winArm64?.browser_download_url ?? "",
       linuxUrl,
       releasesPageUrl: RELEASES_PAGE,
     };

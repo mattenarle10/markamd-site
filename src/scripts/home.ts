@@ -56,7 +56,7 @@ if (/Windows/i.test(navigator.userAgent)) {
 
   const rows = Array.from(menu.querySelectorAll<HTMLAnchorElement>(".dl__row"));
   const ua = navigator.userAgent;
-  const winHref = dl.dataset.windows ?? "";
+  const winHref = dl.dataset.windows || dl.dataset.releases || "";
   const linuxHref = dl.dataset.linux ?? "";
 
   let chosen: "mac" | "windows" | "linux" = "mac";
@@ -66,16 +66,45 @@ if (/Windows/i.test(navigator.userAgent)) {
 
   dl.dataset.os = chosen;
 
-  if (chosen === "windows" && winHref) {
-    primary.href = winHref;
-    primary.setAttribute("aria-label", "download for Windows");
-  } else if (chosen === "linux" && linuxHref) {
-    primary.href = linuxHref;
-    primary.setAttribute("aria-label", "download for Linux");
-  }
+  const otherDownloads = document.querySelectorAll<HTMLAnchorElement>("[data-platform-download]");
+  const selectDownload = (row: string, href: string, label: string) => {
+    for (const link of [primary, ...otherDownloads]) {
+      link.href = href;
+      link.setAttribute("aria-label", label);
+    }
+    for (const item of rows) {
+      item.dataset.active = String(item.dataset.dlRow === row && !item.classList.contains("dl__row--soon"));
+    }
+  };
 
-  const primaryRow = menu.querySelector<HTMLAnchorElement>(`[data-dl-row="${chosen}"]`);
-  if (primaryRow) primaryRow.dataset.active = "true";
+  if (chosen === "windows") {
+    const arm = menu.querySelector<HTMLAnchorElement>('[data-dl-row="windows-arm64"]');
+    const label = primary.querySelector(".dl__pl--windows");
+    const selectWindows = (row: string, href: string, arch: string) => {
+      const text = arch ? "Windows " + arch : "download for Windows";
+      if (label) label.textContent = text;
+      selectDownload(row, href, arch ? "download for " + text : text);
+    };
+    selectWindows("windows", winHref, dl.dataset.windows ? "x64" : "");
+
+    // Client hints are optional. Keep x64 and the manual picker usable without them.
+    const { userAgentData } = navigator as Navigator & {
+      userAgentData?: {
+        getHighEntropyValues(keys: string[]): Promise<{ architecture?: string; bitness?: string }>;
+      };
+    };
+    if (arm && userAgentData?.getHighEntropyValues) {
+      void userAgentData.getHighEntropyValues(["architecture", "bitness"])
+        .then(({ architecture, bitness }) => {
+          if (architecture === "arm" && bitness === "64") selectWindows("windows-arm64", arm.href, "ARM64");
+        })
+        .catch(() => { /* The browser can decline high-entropy hints. */ });
+    }
+  } else if (chosen === "linux") {
+    selectDownload("linux", linuxHref, "download for Linux");
+  } else {
+    selectDownload("mac", primary.href, "download for macOS");
+  }
 
   const positionMenu = () => {
     const anchor = dl.getBoundingClientRect();
