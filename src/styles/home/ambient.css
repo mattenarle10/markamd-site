@@ -81,29 +81,30 @@
   mix-blend-mode: soft-light;
 }
 
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .story-ambient__orb--one { animation: story-ambient-drift-one 24s ease-in-out infinite alternate; }
   .story-ambient__orb--two { animation: story-ambient-drift-two 29s ease-in-out infinite alternate; }
   .story-ambient__orb--three { animation: story-ambient-drift-three 21s ease-in-out infinite alternate; }
 }
 
 @keyframes story-ambient-drift-one {
-  to { margin: 5% 0 0 8%; }
+  to { translate: 8vw 5vw; }
 }
 
 @keyframes story-ambient-drift-two {
-  to { margin: -7% 7% 0 0; }
+  to { translate: -7vw -7vw; }
 }
 
 @keyframes story-ambient-drift-three {
-  to { margin: 0 0 5% -6%; }
+  to { translate: -6vw -5vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .story-ambient__orb { filter: blur(72px); }
 }
 
-@media (max-width: 699px) {
-  .story-ambient__orb { opacity: 0.2; }
-  .story-ambient__grain { opacity: 0.2; }
+.is-horizontal .story-ambient { position: fixed; }
+
+@media (max-width: 899px), (pointer: coarse) {
+  .story-ambient__orb, .story-ambient__grain { display: none; }
 }

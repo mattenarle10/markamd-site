@@ -1,333 +1,193 @@
-// Desktop-only horizontal story controller. The markup remains a normal list of
-// linked sections, so small screens and reduced-motion users keep a plain,
-// readable vertical document.
+// Keep one native scroll position. On wide desktops the sticky track travels
+// one panel per viewport. Touch, short screens and reduced motion stay vertical.
+function setupStory() {
+  const story = document.querySelector<HTMLElement>("[data-story]");
+  const track = story?.querySelector<HTMLElement>(".story__track");
+  if (!story || !track) return;
 
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+  const panels = Array.from(track.querySelectorAll<HTMLElement>("[data-story-panel]"));
+  const links = Array.from(story.querySelectorAll<HTMLAnchorElement>("[data-story-link]"));
+  const desktop = matchMedia("(min-width: 1100px) and (min-height: 690px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  let horizontal = false;
+  let step = 0;
+  let active = -1;
 
-const DESKTOP_QUERY = "(min-width: 768px)";
-const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
-const MIN_DISTANCE = 1;
+  let position = 0;
+  let target = 0;
+  let velocity = 0;
+  let frame = 0;
+  let lastTime = 0;
+  let settled = 0;
+  let settleTimer: number | undefined;
 
-function setup() {
-  const story = document.querySelector<HTMLElement>(".story");
-  const pin = document.querySelector<HTMLElement>(".story__pin");
-  const track = document.querySelector<HTMLElement>(".story__track");
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".story__progress-link"));
+  // Drive the track, the chapter indicator and the reveals from the same frame.
+  const reveals = Array.from(track.querySelectorAll<HTMLElement>(
+    ".story__product-preview, .story__steps li, .story__panel--cta .story__copy"
+  )).map(element => ({
+    element,
+    chapter: panels.indexOf(element.closest<HTMLElement>("[data-story-panel]")!),
+    shift: element.matches(".story__product-preview") ? -28 : 28,
+  }));
 
-  if (!story || !pin || !track) return;
+  const render = () => {
+    const index = Math.round(position);
+    track.style.transform = `translate3d(${-100 * position}%, 0, 0)`;
+    for (const { element, chapter, shift } of reveals) {
+      const distance = Math.min(1, Math.abs(position - chapter));
+      element.style.translate = `0 ${distance * shift}px`;
+      element.style.opacity = String(1 - distance * 0.55);
+    }
+    if (index === active) return;
+    active = index;
+    links.forEach((link, i) => {
+      if (i === index) link.setAttribute("aria-current", "step");
+      else link.removeAttribute("aria-current");
+    });
+  };
 
-  gsap.registerPlugin(ScrollTrigger);
+  // A critically damped spring keeps velocity continuous when the wheel
+  // changes direction or the destination shifts to a chapter boundary.
+  const tick = (now: number) => {
+    const dt = Math.max(0, Math.min(now - lastTime, 50)) / 1000;
+    lastTime = now;
+    const offset = position - target;
+    const rate = 13.5 / Math.sqrt(Math.max(1, Math.abs(offset)));
+    const decay = Math.exp(-rate * dt);
+    const change = (velocity + rate * offset) * dt;
+    position = target + (offset + change) * decay;
+    velocity = (velocity - rate * change) * decay;
+    if (Math.abs(position - target) < 0.0002 && Math.abs(velocity) < 0.004) {
+      position = target;
+      velocity = frame = 0;
+    } else {
+      frame = requestAnimationFrame(tick);
+    }
+    render();
+  };
 
-  const media = gsap.matchMedia();
-  media.add(
-    { desktop: DESKTOP_QUERY, motion: MOTION_QUERY },
-    (context) => {
-      if (!context.conditions?.desktop || !context.conditions.motion) return;
+  const move = (destination: number) => {
+    target = destination;
+    if (frame || position === target) return;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
 
-      const panels = Array.from(track.querySelectorAll<HTMLElement>(".story__panel"));
-      if (panels.length === 0) return;
-      const productPreview = story.querySelector<HTMLElement>(".story__product-preview");
-      const productIndex = panels.findIndex((panel) => panel.dataset.storyPanel === "write");
-      const workflowIndex = panels.findIndex((panel) => panel.dataset.storyPanel === "workflow");
-      const workflowSteps = workflowIndex >= 0
-        ? Array.from(panels[workflowIndex].querySelectorAll<HTMLElement>(".story__steps li"))
-        : [];
-      const ctaIndex = panels.findIndex((panel) => panel.dataset.storyPanel === "download");
-      const ctaTitle = ctaIndex >= 0
-        ? panels[ctaIndex].querySelector<HTMLElement>("#story-download-title")
-        : null;
-      const ctaWord = ctaTitle?.querySelector<HTMLElement>(".story__cta-word") ?? null;
-      const ctaActions = ctaIndex >= 0
-        ? panels[ctaIndex].querySelector<HTMLElement>(".story__actions")
-        : null;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    velocity = frame = 0;
+  };
 
-      let disposed = false;
-      let initialized = false;
-      let activeIndex = -1;
-      let refreshTimer: number | undefined;
-      let retryFrame: number | undefined;
-      let retryTimer: number | undefined;
-      let stableFrames = 0;
-      let lastMeasurement = "";
-      let tween: gsap.core.Tween | undefined;
-      let trigger: ScrollTrigger | undefined;
-      let countersPlayed = false;
-      const faqItems = Array.from(story.querySelectorAll<HTMLDetailsElement>(".story__faq details"));
+  const goTo = (index: number, behavior: "instant" | "smooth" = "instant") => {
+    if (!horizontal || !panels[index]) return;
+    window.clearTimeout(settleTimer);
+    settleTimer = undefined;
+    settled = index;
+    // Sync the native scrollbar immediately. Only the playhead animates.
+    window.scrollTo({ top: index * step, behavior: "instant" });
+    if (behavior === "instant") {
+      stop();
+      position = target = index;
+      render();
+    } else {
+      move(index);
+    }
+  };
 
-      const playCounters = () => {
-        if (countersPlayed) return;
-        countersPlayed = true;
-        story.querySelectorAll<HTMLElement>("[data-count]").forEach((counter) => {
-          const target = Number((counter.dataset.count ?? "0").replaceAll(",", ""));
-          if (!Number.isFinite(target)) return;
-          const digits = String(Math.max(0, Math.floor(target))).length;
-          const floor = digits > 1 ? 10 ** (digits - 1) : 0;
-          const ceiling = 10 ** digits;
-          const spinValue = () => Math.floor(floor + Math.random() * (ceiling - floor));
+  const onScroll = () => {
+    if (!horizontal) return;
+    const progress = Math.max(0, Math.min(panels.length - 1, window.scrollY / step));
+    if (progress === settled && settleTimer === undefined) return;
+    window.clearTimeout(settleTimer);
+    // Aim at a complete chapter as soon as a stroke is intentional. Wait
+    // for momentum to stop before aligning the scrollbar, so the tail of a
+    // trackpad flick can't start a second transition.
+    const delta = progress - settled;
+    const nearest = Math.round(progress);
+    const advance = nearest === settled && Math.abs(delta * step) >= 90;
+    const chapter = advance ? settled + Math.sign(delta) : nearest;
+    move(chapter === settled ? progress : chapter);
+    settleTimer = window.setTimeout(() => goTo(chapter, "smooth"), 280);
+  };
 
-          counter.classList.add("is-rolling");
-          gsap.to({}, {
-            duration: 0.46,
-            ease: "none",
-            onStart: () => { counter.textContent = spinValue().toLocaleString(); },
-            onUpdate: () => { counter.textContent = spinValue().toLocaleString(); },
-            onComplete: () => {
-              const state = { value: Math.round(target * 0.58) };
-              gsap.to(state, {
-                value: target,
-                duration: 0.72,
-                ease: "power3.out",
-                onUpdate: () => { counter.textContent = Math.round(state.value).toLocaleString(); },
-                onComplete: () => {
-                  counter.textContent = target.toLocaleString();
-                  counter.classList.remove("is-rolling");
-                },
-              });
-            },
-          });
-        });
-      };
+  // A sideways trackpad gesture follows the same scroll position. Leave
+  // vertical scrolling, zoom and browser shortcuts to the browser.
+  const pan = (event: WheelEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !event.cancelable || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    if (event.target instanceof Element && event.target.closest("[role=menu]")) return;
+    const scale = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? step : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+    const delta = event.deltaX * scale;
+    if ((delta < 0 && window.scrollY <= 0) || (delta > 0 && window.scrollY >= (panels.length - 1) * step)) return;
+    event.preventDefault();
+    window.scrollBy({ top: delta, behavior: "instant" });
+  };
 
-      const distance = () => Math.max(0, track.scrollWidth - pin.clientWidth);
-      const hasUsableLayout = () => {
-        const width = pin.clientWidth;
-        const overflow = distance();
+  const layout = () => {
+    if (!desktop.matches && !horizontal) return;
+    const previous = horizontal
+      ? Math.round(position)
+      : panels.findLastIndex(panel => panel.getBoundingClientRect().top <= window.innerHeight / 2);
+    const entering = !horizontal;
+    horizontal = desktop.matches;
+    story.classList.toggle("is-horizontal", horizontal);
+    if (!horizontal) {
+      window.clearTimeout(settleTimer);
+      settleTimer = undefined;
+      stop();
+      for (const { element } of reveals) {
+        element.style.removeProperty("translate");
+        element.style.removeProperty("opacity");
+      }
+      story.removeEventListener("wheel", pan);
+      track.style.removeProperty("transform");
+      story.style.removeProperty("height");
+      panels[previous]?.scrollIntoView({ behavior: "instant", block: "start" });
+      return;
+    }
+    if (entering) story.addEventListener("wheel", pan, { passive: false });
+    if (!entering && step === window.innerHeight) return;
+    step = window.innerHeight;
+    story.style.height = `${step * panels.length}px`;
+    goTo(Math.max(0, previous));
+  };
 
-        // During initial paint (and sometimes during a breakpoint transition),
-        // the desktop flex rule has not been measured yet. Starting a pin at
-        // that point creates a zero-length ScrollTrigger and a brief vertical
-        // stack. Wait until every full-screen panel has a real desktop width.
-        return width > 0
-          && overflow > MIN_DISTANCE
-          && panels.every((panel) => panel.getBoundingClientRect().width >= width * 0.9);
-      };
-      const measurement = () => `${pin.clientWidth}:${track.scrollWidth}:${panels.map((panel) => Math.round(panel.getBoundingClientRect().width)).join(",")}`;
+  const followHash = () => goTo(panels.findIndex(panel => "#" + panel.id === location.hash));
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#story-"]').forEach(link => {
+    link.addEventListener("click", event => {
+      if (!horizontal || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const index = panels.findIndex(panel => "#" + panel.id === link.hash);
+      if (index < 0) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      if (event.detail === 0) {
+        panels[index].tabIndex = -1;
+        panels[index].focus({ preventScroll: true });
+      }
+      goTo(index, "smooth");
+    });
+  });
 
-      const panelProgress = (index: number) => {
-        const maxDistance = distance();
-        if (maxDistance === 0) return 0;
+  // Browser focus scrolling cannot reveal controls inside a clipped track.
+  track.addEventListener("focusin", event => {
+    if (!horizontal || !(event.target instanceof HTMLElement) || !event.target.matches(":focus-visible")) return;
+    const panel = event.target.closest<HTMLElement>("[data-story-panel]");
+    if (panel && event.target !== panel) goTo(panels.indexOf(panel));
+  });
+  window.addEventListener("keydown", event => {
+    if (!horizontal || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [role=menu], [role=tablist]")) return;
+    const next = ["ArrowRight", "PageDown"].includes(event.key);
+    if (!next && !["ArrowLeft", "PageUp"].includes(event.key)) return;
+    event.preventDefault();
+    goTo(Math.round(target) + (next ? 1 : -1), "smooth");
+  });
 
-        const centre = panels[index].offsetLeft + panels[index].offsetWidth / 2;
-        return gsap.utils.clamp(0, 1, (centre - pin.clientWidth / 2) / maxDistance);
-      };
-      const updateProductPreview = (progress: number) => {
-        if (!productPreview || productIndex < 0) return;
-        const centre = panelProgress(productIndex);
-        // Start before the write panel reaches centre so the preview is already
-        // arriving as the panel enters the viewport, not halfway through it.
-        const reveal = gsap.utils.clamp(0, 1, (progress - (centre - 0.35)) / 0.3);
-        const dropDistance = Math.min(pin.clientHeight * 0.52, 460);
-        gsap.set(productPreview, {
-          y: gsap.utils.interpolate(-dropDistance, 0, reveal),
-          autoAlpha: gsap.utils.interpolate(0.22, 1, reveal),
-        });
-      };
-      const updateWorkflowSteps = (progress: number) => {
-        if (workflowIndex < 0 || workflowSteps.length === 0) return;
-        const centre = panelProgress(workflowIndex);
-        const sceneReveal = gsap.utils.clamp(0, 1, (progress - (centre - 0.34)) / 0.36);
-
-        workflowSteps.forEach((step, index) => {
-          const reveal = gsap.utils.clamp(0, 1, (sceneReveal - index * 0.16) / 0.48);
-          gsap.set(step, {
-            y: gsap.utils.interpolate(76, 0, reveal),
-            rotation: gsap.utils.interpolate(index === 1 ? -2 : 2, 0, reveal),
-            autoAlpha: gsap.utils.interpolate(0.12, 1, reveal),
-          });
-        });
-      };
-      const updateCta = (progress: number) => {
-        if (ctaIndex < 0 || !ctaTitle) return;
-        const centre = panelProgress(ctaIndex);
-        const reveal = gsap.utils.clamp(0, 1, (progress - (centre - 0.32)) / 0.32);
-        gsap.set(ctaTitle, {
-          y: gsap.utils.interpolate(58, 0, reveal),
-          autoAlpha: reveal,
-        });
-        if (ctaActions) {
-          const actionsReveal = gsap.utils.clamp(0, 1, (reveal - 0.34) / 0.56);
-          gsap.set(ctaActions, {
-            y: gsap.utils.interpolate(24, 0, actionsReveal),
-            autoAlpha: actionsReveal,
-          });
-        }
-        if (ctaWord) ctaWord.style.setProperty("--story-word-reveal", String(reveal));
-      };
-      const setActive = (progress: number, direction = 1) => {
-        let next = panels.length - 1;
-        for (let index = 0; index < panels.length - 1; index += 1) {
-          const boundary = (panelProgress(index) + panelProgress(index + 1)) / 2;
-          if (progress < boundary || (progress === boundary && direction < 0)) {
-            next = index;
-            break;
-          }
-        }
-        if (next === activeIndex) return;
-        activeIndex = next;
-
-        links.forEach((link, index) => {
-          const active = index === next;
-          link.classList.toggle("is-active", active);
-          if (active) link.setAttribute("aria-current", "step");
-          else link.removeAttribute("aria-current");
-        });
-        if (panels[next].dataset.storyPanel === "proof") playCounters();
-      };
-
-      const scheduleRefresh = () => {
-        if (disposed) return;
-        window.clearTimeout(refreshTimer);
-        refreshTimer = window.setTimeout(() => {
-          if (initialized) ScrollTrigger.refresh();
-          else scheduleAttempt();
-        }, 100);
-      };
-
-      const start = () => {
-        if (disposed || initialized) return;
-        initialized = true;
-        if (productPreview) story.classList.add("has-product-drop");
-        if (workflowSteps.length > 0) story.classList.add("has-workflow-rise");
-        if (ctaTitle) story.classList.add("has-cta-reveal");
-
-        tween = gsap.to(track, {
-          x: () => -distance(),
-          ease: "none",
-          scrollTrigger: {
-            trigger: story,
-            start: "top top",
-            end: () => `+=${Math.max(MIN_DISTANCE, distance())}`,
-            pin,
-            scrub: 0.8,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onRefresh: (self) => {
-              updateProductPreview(self.progress);
-              updateWorkflowSteps(self.progress);
-              updateCta(self.progress);
-              setActive(self.progress, self.direction || 1);
-            },
-            onUpdate: (self) => {
-              updateProductPreview(self.progress);
-              updateWorkflowSteps(self.progress);
-              updateCta(self.progress);
-              setActive(self.progress, self.direction || 1);
-            },
-          },
-        });
-        trigger = tween.scrollTrigger;
-        updateProductPreview(trigger?.progress ?? 0);
-        updateWorkflowSteps(trigger?.progress ?? 0);
-        updateCta(trigger?.progress ?? 0);
-        setActive(trigger?.progress ?? 0);
-        ScrollTrigger.refresh();
-      };
-
-      const attempt = () => {
-        retryFrame = undefined;
-        if (disposed || initialized) return;
-
-        if (!hasUsableLayout()) {
-          stableFrames = 0;
-          retryTimer = window.setTimeout(scheduleAttempt, 80);
-          return;
-        }
-
-        const nextMeasurement = measurement();
-        stableFrames = nextMeasurement === lastMeasurement ? stableFrames + 1 : 0;
-        lastMeasurement = nextMeasurement;
-
-        // Two matching animation frames avoids pinning between CSS layout and
-        // late font/image sizing, while keeping the first interaction snappy.
-        if (stableFrames >= 2) start();
-        else scheduleAttempt();
-      };
-      const scheduleAttempt = () => {
-        if (disposed || initialized || retryFrame !== undefined) return;
-        retryFrame = window.requestAnimationFrame(attempt);
-      };
-
-      const onProgressClick = (event: MouseEvent) => {
-        const link = event.currentTarget as HTMLAnchorElement;
-        const index = links.indexOf(link);
-        if (index < 0 || !trigger) return;
-        event.preventDefault();
-        trigger.scroll(trigger.start + (trigger.end - trigger.start) * panelProgress(index));
-      };
-      const onFaqToggle = (event: Event) => {
-        const opened = event.currentTarget as HTMLDetailsElement;
-        if (!opened.open) return;
-        faqItems.forEach((item) => {
-          if (item !== opened) item.open = false;
-        });
-      };
-      links.forEach((link) => link.addEventListener("click", onProgressClick));
-      faqItems.forEach((item) => item.addEventListener("toggle", onFaqToggle));
-
-      const observer = new ResizeObserver(scheduleRefresh);
-      observer.observe(pin);
-      observer.observe(track);
-
-      const onLoad = () => scheduleRefresh();
-      window.addEventListener("load", onLoad, { once: true });
-      window.addEventListener("pageshow", onLoad);
-
-      // Fonts and image decodes can change the story's measured width after
-      // DOMContentLoaded. They only request a refresh; they never create a
-      // second trigger.
-      const waitForImage = async (image: HTMLImageElement): Promise<void> => {
-        if (image.complete) {
-          try {
-            await image.decode?.();
-          } catch {
-            // A failed decorative image should not block the story layout.
-          }
-          return;
-        }
-        await new Promise<void>((resolve) => {
-          image.addEventListener("load", () => resolve(), { once: true });
-          image.addEventListener("error", () => resolve(), { once: true });
-        });
-      };
-      const imageReady = Array.from(story.querySelectorAll<HTMLImageElement>("img")).map(waitForImage);
-      void Promise.all(imageReady).then(scheduleRefresh);
-      void document.fonts?.ready.then(scheduleRefresh);
-
-      scheduleAttempt();
-
-      return () => {
-        disposed = true;
-        window.clearTimeout(refreshTimer);
-        window.clearTimeout(retryTimer);
-        if (retryFrame !== undefined) window.cancelAnimationFrame(retryFrame);
-        observer.disconnect();
-        window.removeEventListener("load", onLoad);
-        window.removeEventListener("pageshow", onLoad);
-        links.forEach((link) => link.removeEventListener("click", onProgressClick));
-        faqItems.forEach((item) => item.removeEventListener("toggle", onFaqToggle));
-        trigger?.kill(true);
-        tween?.kill();
-        gsap.set(track, { clearProps: "transform" });
-        if (productPreview) gsap.set(productPreview, { clearProps: "opacity,transform" });
-        workflowSteps.forEach((step) => gsap.set(step, { clearProps: "opacity,transform" }));
-        if (ctaTitle) gsap.set(ctaTitle, { clearProps: "opacity,transform" });
-        if (ctaActions) gsap.set(ctaActions, { clearProps: "opacity,transform" });
-        if (ctaWord) ctaWord.style.removeProperty("--story-word-reveal");
-        story.classList.remove("has-product-drop");
-        story.classList.remove("has-workflow-rise");
-        story.classList.remove("has-cta-reveal");
-        links.forEach((link) => {
-          link.classList.remove("is-active");
-          link.removeAttribute("aria-current");
-        });
-      };
-    },
-  );
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", layout);
+  desktop.addEventListener("change", layout);
+  window.addEventListener("hashchange", followHash);
+  window.addEventListener("pageshow", onScroll);
+  layout();
+  followHash();
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", setup, { once: true });
-} else {
-  setup();
-}
+setupStory();

@@ -6,7 +6,7 @@ function setupStoryAmbient() {
   if (!ambient || !story) return;
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: no-preference)");
-  const desktopQuery = window.matchMedia("(min-width: 900px)");
+  const desktopQuery = window.matchMedia("(min-width: 900px) and (pointer: fine)");
   if (!motionQuery.matches || !desktopQuery.matches) return;
 
   let frame = 0;
@@ -20,9 +20,9 @@ function setupStoryAmbient() {
   };
 
   const onPointerMove = (event: PointerEvent) => {
-    const bounds = story.getBoundingClientRect();
-    x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 26;
-    y = ((event.clientY - bounds.top) / Math.max(bounds.height, 1) - 0.5) * 26;
+    if (!motionQuery.matches || !desktopQuery.matches) return;
+    x = (event.clientX / window.innerWidth - 0.5) * 26;
+    y = (event.clientY / window.innerHeight - 0.5) * 26;
     if (!frame) frame = window.requestAnimationFrame(render);
   };
 

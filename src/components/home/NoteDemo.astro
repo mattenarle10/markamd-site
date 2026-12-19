@@ -1,0 +1,128 @@
+---
+import { CopyIcon } from "../icons";
+
+const initialDone = 2;
+const tasks = ["test the build", "write release notes", "ship the update"];
+---
+
+<aside class="note" aria-label="interactive Markdown example" data-note>
+  <div class="bar">
+    <span class="lights" aria-hidden="true"></span>
+    <span>release.md</span>
+    <button type="button" data-copy-note hidden>
+      <CopyIcon size={14} /> <span aria-live="polite">copy</span>
+    </button>
+  </div>
+  <div class="page">
+    <img src="/mascot/write.png" width="110" height="110" alt="" />
+    <div class="views" role="group" aria-label="note view" hidden>
+      <button type="button" aria-pressed="true">preview</button>
+      <button type="button" aria-pressed="false">markdown</button>
+    </div>
+    <div data-preview>
+      <h2>release day</h2>
+      {tasks.map((task, i) => (
+        <label><input type="checkbox" checked={i < initialDone} /><span>{task}</span></label>
+      ))}
+    </div>
+    <pre hidden tabindex="0" aria-label="Markdown source"></pre>
+  </div>
+  <div class="status">
+    <progress value={initialDone} max={tasks.length} aria-label="tasks complete"></progress>
+    <output>{initialDone} of {tasks.length} done</output>
+  </div>
+</aside>
+
+<script>
+  function setupNote(note: HTMLElement) {
+    const preview = note.querySelector<HTMLElement>("[data-preview]")!;
+    const tasks = Array.from(preview.querySelectorAll("input"));
+    const views = note.querySelector<HTMLElement>(".views")!;
+    const buttons = views.querySelectorAll("button");
+    const source = note.querySelector("pre")!;
+    const copy = note.querySelector<HTMLButtonElement>("[data-copy-note]")!;
+    const copyLabel = copy.querySelector("span")!;
+    const progress = note.querySelector("progress")!;
+    const output = note.querySelector("output")!;
+
+    const update = () => {
+      const lines = tasks.map(task => `- [${task.checked ? "x" : " "}] ${task.labels![0].textContent}`);
+      source.textContent = `# ${preview.querySelector("h2")!.textContent}\n\n${lines.join("\n")}`;
+      progress.value = tasks.filter(task => task.checked).length;
+      output.value = `${progress.value} of ${tasks.length} done`;
+      copyLabel.textContent = "copy";
+    };
+    const showSource = (visible: boolean) => {
+      source.hidden = !visible;
+      preview.hidden = visible;
+      buttons[0].setAttribute("aria-pressed", String(!visible));
+      buttons[1].setAttribute("aria-pressed", String(visible));
+    };
+    buttons[0].addEventListener("click", () => showSource(false));
+    buttons[1].addEventListener("click", () => showSource(true));
+    preview.addEventListener("change", update);
+    let reset: number;
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent ?? "");
+        copyLabel.textContent = "copied";
+      } catch {
+        showSource(true);
+        source.focus();
+        window.getSelection()?.selectAllChildren(source);
+        copyLabel.textContent = "copy manually";
+      }
+      clearTimeout(reset);
+      reset = window.setTimeout(() => { copyLabel.textContent = "copy"; }, 2000);
+    });
+    update();
+    views.hidden = copy.hidden = false;
+  }
+  document.querySelectorAll<HTMLElement>("[data-note]").forEach(setupNote);
+</script>
+
+<style>
+  .note {
+    width: min(100%, 490px);
+    border: 1px solid #dedbd6;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 28px 60px -24px #45230d36, 0 4px 12px #45230d08;
+    color: var(--fg);
+    overflow: hidden;
+  }
+  .bar, .status, .views { font: 12px/1.4 var(--font-mono); color: #68645f; }
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--border);
+    height: 48px;
+    padding: 0 18px;
+  }
+  .lights { width: 10px; height: 10px; background: #ff6059; border-radius: 50%; box-shadow: 16px 0 #ffbf31, 32px 0 #2ac944; }
+  button { cursor: pointer; min-height: 34px; }
+  button:hover { color: var(--fg); }
+  .bar button { justify-self: end; white-space: nowrap; align-items: center; gap: 6px; }
+  .bar button:not([hidden]), .views:not([hidden]), .status:not([hidden]) { display: flex; }
+  .page { position: relative; padding: 26px clamp(20px, 3vw, 36px) 24px; }
+  .page img { position: absolute; right: 5%; top: 18px; width: 23%; pointer-events: none; }
+  .views { gap: 18px; margin-bottom: 22px; }
+  .views[hidden] + [data-preview] { padding-top: 56px; }
+  @media (scripting: none) { .status { display: none !important; } }
+  .views button { border-bottom: 2px solid transparent; }
+  .views [aria-pressed="true"] { border-color: var(--accent); color: var(--fg); }
+  h2 { font-size: clamp(25px, 2.3vw, 34px); font-weight: 600; line-height: 1.1; letter-spacing: -.04em; margin-bottom: 18px; }
+  label { display: flex; align-items: center; gap: 12px; min-height: 40px; cursor: pointer; }
+  input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  input:checked + span { color: var(--muted); text-decoration: line-through; }
+  pre { min-height: calc(clamp(25px, 2.3vw, 34px) * 1.1 + 138px); font: clamp(13px, 1.1vw, 16px)/2 var(--font-mono); white-space: pre-wrap; }
+  pre::first-line { color: #b64a12; font-weight: 600; }
+  .status { align-items: center; gap: 16px; padding: 16px clamp(20px, 3vw, 36px); border-top: 1px solid var(--border); }
+  progress { flex: 1; min-width: 0; height: 5px; appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: #eeeae6; }
+  progress::-webkit-progress-bar { background: #eeeae6; }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
+  @media (max-width: 400px) { .bar { padding: 0 12px; font-size: 11px; } .views { gap: 12px; font-size: 11px; } }
+</style>

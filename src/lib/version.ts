@@ -168,20 +168,38 @@ export async function getLatestRelease(): Promise<Release> {
 
 // ─── live repo stats (build-time only) ──────────────────────────────────────
 // Used by the landing's "in the wild" stats strip. Stars come from the repo
-// endpoint, downloads are the sum of recent release-asset download counts, open
+// endpoint, downloads are the sum of all published release-asset download counts, open
 // issues come from search API (lets us exclude PRs). A checked-in GitHub baseline
 // keeps the landing honest and legible when GitHub temporarily rate-limits a build.
 
 export type RepoStats = {
   stars: number;
   forks: number;
-  /** sum of all release asset download counts across recent releases */
+  /** sum of all release asset download counts across published releases */
   downloads: number;
   /** open issues only (PRs excluded via the search API filter) */
   openIssues: number;
 };
 
-const STATS_FALLBACK: RepoStats = { stars: 404, forks: 24, downloads: 10_480, openIssues: 0 };
+const STATS_FALLBACK: RepoStats = { stars: 514, forks: 39, downloads: 46_576, openIssues: 0 };
+
+async function getTotalDownloads(headers: HeadersInit): Promise<number> {
+  type DownloadRelease = { draft: boolean; assets: { download_count: number }[] };
+  let downloads = 0;
+  for (let page = 1; ; page++) {
+    const response = await fetch(
+      `https://api.github.com/repos/mattenarle10/markamd/releases?per_page=100&page=${page}`,
+      { headers },
+    );
+    if (!response.ok) throw new Error(`gh releases ${response.status}`);
+    const releases = await response.json() as DownloadRelease[];
+    for (const release of releases) {
+      if (release.draft) continue;
+      for (const asset of release.assets) downloads += asset.download_count;
+    }
+    if (releases.length < 100) return downloads;
+  }
+}
 
 let statsCached: RepoStats | null = null;
 
@@ -189,15 +207,15 @@ export async function getRepoStats(): Promise<RepoStats> {
   if (statsCached) return statsCached;
   try {
     const headers = { Accept: "application/vnd.github+json" };
-    const [repoRes, releasesRes, issuesRes] = await Promise.all([
+    const [repoRes, downloads, issuesRes] = await Promise.all([
       fetch("https://api.github.com/repos/mattenarle10/markamd", { headers }),
-      fetch("https://api.github.com/repos/mattenarle10/markamd/releases?per_page=20", { headers }),
+      getTotalDownloads(headers),
       fetch(
         "https://api.github.com/search/issues?q=repo:mattenarle10/markamd+is:issue+is:open&per_page=1",
         { headers },
       ),
     ]);
-    if (!repoRes.ok || !releasesRes.ok) {
+    if (!repoRes.ok) {
       statsCached = STATS_FALLBACK;
       return statsCached;
     }
@@ -205,17 +223,9 @@ export async function getRepoStats(): Promise<RepoStats> {
       forks_count?: number;
       stargazers_count?: number;
     };
-    const releases = (await releasesRes.json()) as Array<{
-      assets?: Array<{ download_count?: number }>;
-    }>;
     const issues = issuesRes.ok
       ? ((await issuesRes.json()) as { total_count?: number })
       : { total_count: 0 };
-    const downloads = releases.reduce(
-      (sum, r) =>
-        sum + (r.assets ?? []).reduce((s, a) => s + (a.download_count ?? 0), 0),
-      0,
-    );
     statsCached = {
       stars: repo.stargazers_count ?? 0,
       forks: repo.forks_count ?? 0,

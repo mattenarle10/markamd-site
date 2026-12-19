@@ -3,6 +3,7 @@ import AppPreview from "../AppPreview.astro";
 import { DownloadIcon, GithubIcon } from "../icons";
 import type { FeaturedLink, RepoStats, Step } from "../../lib/home-types";
 import DownloadMenu from "./DownloadMenu.astro";
+import NoteDemo from "./NoteDemo.astro";
 import StoryAmbient from "./StoryAmbient.astro";
 
 type Props = {
@@ -56,30 +57,21 @@ const chapters = [
       <section id="story-start" class="story__panel story__panel--hero" data-story-panel="start" aria-labelledby="story-start-title">
         <div class="story__copy">
           <p class="eyebrow">marka.md</p>
-          <h1 id="story-start-title">write markdown.<br />share with ai.<br /><span class="accent">nothing leaves your machine.</span></h1>
-          <p>marka.md is a free, open-source Markdown editor for macOS, Windows, and Linux. Edit with live preview and bundle local notes for your AI tools.</p>
+          <h1 id="story-start-title">write markdown.<br /><span class="accent">keep it local.</span></h1>
+          <p>Preview Markdown as you type. Choose which local notes to share with AI and copy them together.</p>
           <div class="story__actions">
             <DownloadMenu {...{ version, macHref, macIntelHref, windowsHref, windowsArm64Href, linuxHref, releasesPageUrl, hasMacIntel, hasWindows, hasLinux }} />
             <a href={repoUrl} target="_blank" rel="noopener" class="btn btn--ghost"><GithubIcon size={14} /> view source</a>
           </div>
-          <p class="story__fineprint">notarized · auto-updating · {version} · MIT · no telemetry</p>
+          <p class="story__fineprint">free · MIT · no telemetry · macOS · Windows · Linux</p>
         </div>
-        <aside class="story__hero-side" aria-label="marka.md essentials">
-          <img src="/mascot/write.png" alt="" width="250" height="250" />
-          <p class="story__hero-side-label">your little local desk</p>
-          <h2>keep the good bits.<br /><span>share on your terms.</span></h2>
-          <ol>
-            <li><b>01</b><span><strong>open your folder</strong><small>tabs, favorites, plain files</small></span></li>
-            <li><b>02</b><span><strong>write + preview</strong><small>the markdown and the finished thing</small></span></li>
-            <li><b>03</b><span><strong>stage → copy</strong><small>only the context you meant to share</small></span></li>
-          </ol>
-        </aside>
+        <NoteDemo />
       </section>
 
       <section id="story-write" class="story__panel story__panel--product" data-story-panel="write" aria-labelledby="story-write-title">
         <div class="story__copy">
-          <p class="eyebrow">made for the thought in front of you.</p>
-          <h2 id="story-write-title">write, preview. keep moving.</h2>
+          <p class="eyebrow">inside the app</p>
+          <h2 id="story-write-title">see your notes take shape.</h2>
         </div>
         <div class="story__product-preview"><AppPreview /></div>
       </section>
@@ -87,7 +79,7 @@ const chapters = [
       <section id="story-workflow" class="story__panel story__panel--workflow" data-story-panel="workflow" aria-labelledby="story-workflow-title">
         <div class="story__copy">
           <p class="eyebrow">how it works</p>
-          <h2 id="story-workflow-title">one loop. nothing leaves your machine.</h2>
+          <h2 id="story-workflow-title">choose what you share.</h2>
           <p>collect the useful notes, write in the same place, then copy exactly the context you meant to share.</p>
         </div>
         <ol class="story__steps" aria-label="the marka.md workflow">
@@ -101,12 +93,12 @@ const chapters = [
       </section>
 
       <section id="story-proof" class="story__panel story__panel--proof" data-story-panel="proof" aria-labelledby="story-proof-title">
-        <div class="story__copy"><p class="eyebrow">the honest answers.</p><h2 id="story-proof-title">small, local, and here for the long run.</h2></div>
+        <div class="story__copy"><p class="eyebrow">on github</p><h2 id="story-proof-title">built in the open.</h2></div>
         <div class="story__proof-grid">
-          <p class="story__stats story__stats--wide" aria-label={`${stats.stars} GitHub stars, ${stats.forks} forks, ${stats.downloads.toLocaleString()} downloads`}>
-            <span><b><strong data-count={stats.stars}>{stats.stars}</strong><i aria-hidden="true">★</i></b><small>stars</small></span>
-            <span><b><strong data-count={stats.forks}>{stats.forks}</strong><i aria-hidden="true">⑂</i></b><small>forks</small></span>
-            <span><b><strong data-count={stats.downloads}>{stats.downloads.toLocaleString()}</strong><i aria-hidden="true">↓</i></b><small>downloads</small></span>
+          <p class="story__stats story__stats--wide" aria-label={`${stats.stars} GitHub stars, ${stats.forks} forks, ${stats.downloads.toLocaleString()} release asset downloads`}>
+            <span><b><strong>{stats.stars}</strong><i aria-hidden="true">★</i></b><small>stars</small></span>
+            <span><b><strong>{stats.forks}</strong><i aria-hidden="true">⑂</i></b><small>forks</small></span>
+            <span><b><strong>{stats.downloads.toLocaleString()}</strong><i aria-hidden="true">↓</i></b><small>downloads</small></span>
           </p>
           <div class="story__proof-detail">
             <div class="story__mentions">
@@ -118,8 +110,8 @@ const chapters = [
               </ul>
             </div>
             <div class="story__faq">
-              <details><summary>is it really free?</summary><p>yes. free, MIT licensed, open source. no trial or upgrade tier.</p></details>
-              <details><summary>is my data private?</summary><p>yes. your files stay on disk until you choose to copy markdown or a context bundle.</p></details>
+              <details name="story-faq"><summary>is it really free?</summary><p>yes. free, MIT licensed, open source. no trial or upgrade tier.</p></details>
+              <details name="story-faq"><summary>is my data private?</summary><p>yes. your files stay on disk until you choose to copy markdown or a context bundle.</p></details>
             </div>
           </div>
         </div>
@@ -129,7 +121,7 @@ const chapters = [
         <div class="story__copy">
           <img src="/mascot/inspect.png" alt="" width="120" height="120" />
           <p class="eyebrow">ready when you are.</p>
-          <h2 id="story-download-title">ship cleaner <span class="accent story__cta-word">context.</span></h2>
+          <h2 id="story-download-title">start <span class="accent story__cta-word">writing.</span></h2>
           <p>free forever. local-first by default.</p>
           <p class="story__terminal"><code>marka open notes.md</code><br /><a href="/docs#terminal">open from your terminal · macOS ↗</a></p>
           {hasWindows && <p class="story__terminal"><a href="/docs#windows-install">install with WinGet · Windows ↗</a></p>}
