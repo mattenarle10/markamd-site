@@ -230,6 +230,19 @@
     flex-shrink: 0;
   }
 
+  .dl__choose, .dl[data-os="mobile"] .dl__primary { display: none; }
+  .dl[data-os="mobile"] .dl__choose { display: inline; }
+  .dl[data-os="mobile"] .dl__chevron {
+    flex: 1;
+    justify-content: center;
+    gap: 12px;
+    border: none;
+    border-radius: inherit;
+    padding: 14px 22px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
   /* mobile — full-width pill */
   @media (max-width: 480px) {
     .dl { width: 100%; max-width: 360px; }
@@ -240,6 +253,9 @@
       width: 100%;
     }
     .dl__row { padding: 9px 10px; }
+  }
+  @media (max-width: 375px) {
+    .dl__primary-ver { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .dl, .dl__primary, .dl__chevron, .dl__chevron svg,

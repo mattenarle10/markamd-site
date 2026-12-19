@@ -59,10 +59,12 @@ if (/Windows/i.test(navigator.userAgent)) {
   const winHref = dl.dataset.windows || dl.dataset.releases || "";
   const linuxHref = dl.dataset.linux ?? "";
 
-  let chosen: "mac" | "windows" | "linux" = "mac";
-  if (/Windows/i.test(ua) && winHref) chosen = "windows";
-  else if (/Linux/i.test(ua) && linuxHref) chosen = "linux";
-  else if (/Mac|iPhone|iPad|iPod/i.test(ua)) chosen = "mac";
+  // iPadOS can report the desktop Mac user agent.
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) ||
+    (/Macintosh/.test(ua) && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches));
+  let chosen = mobile ? "mobile" : "mac";
+  if (!mobile && /Windows/i.test(ua) && winHref) chosen = "windows";
+  else if (!mobile && /Linux/i.test(ua) && linuxHref) chosen = "linux";
 
   dl.dataset.os = chosen;
 
@@ -77,7 +79,10 @@ if (/Windows/i.test(navigator.userAgent)) {
     }
   };
 
-  if (chosen === "windows") {
+  if (mobile) {
+    selectDownload("", dl.dataset.releases || primary.href, "view desktop downloads on GitHub");
+    toggle.setAttribute("aria-label", "choose desktop version");
+  } else if (chosen === "windows") {
     const arm = menu.querySelector<HTMLAnchorElement>('[data-dl-row="windows-arm64"]');
     const label = primary.querySelector(".dl__pl--windows");
     const selectWindows = (row: string, href: string, arch: string) => {
@@ -125,6 +130,7 @@ if (/Windows/i.test(navigator.userAgent)) {
   };
 
   const setOpen = (open: boolean) => {
+    if (open === isOpen()) return;
     dl.dataset.open = String(open);
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
@@ -135,6 +141,7 @@ if (/Windows/i.test(navigator.userAgent)) {
           menu.querySelector<HTMLAnchorElement>('.dl__row[data-active="true"]:not(.dl__row--soon)') ??
           rows.find((r) => !r.classList.contains("dl__row--soon"));
         target?.focus({ preventScroll: true });
+        if (target) menu.scrollTop = Math.max(0, target.offsetTop + target.offsetHeight - menu.clientHeight);
       });
     } else if (menu.contains(document.activeElement)) {
       toggle.focus({ preventScroll: true });
@@ -155,7 +162,9 @@ if (/Windows/i.test(navigator.userAgent)) {
     if ((e.target as Element).closest("a")) setOpen(false);
   });
   dl.addEventListener("focusout", (e) => {
-    if (!dl.contains(e.relatedTarget as Node | null)) setOpen(false);
+    // Safari blurs the focused menu row before a tap on the toggle. Let
+    // the click handle pointer dismissal when there's no new focus target.
+    if (e.relatedTarget instanceof Node && !dl.contains(e.relatedTarget)) setOpen(false);
   });
   window.addEventListener("scroll", () => setOpen(false), { passive: true });
   window.addEventListener("resize", () => setOpen(false));

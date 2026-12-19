@@ -58,11 +58,12 @@
   }
   .nav__cta:hover { background: var(--accent); transform: translateY(-1px); }
   @media (max-width: 640px) {
-    .nav__link { display: none; }
+    .nav__link:not([href="/docs"]) { display: none; }
+    .nav__link[href="/docs"] { padding: 12px; font-size: 13px; }
     .nav__inner { padding: 0 16px; }
-    .nav__cta { padding: 7px 12px; font-size: 12px; }
+    .nav__cta { padding: 10px 14px; font-size: 13px; }
     .nav__cta .btn__ver { display: none; }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 350px) {
     .nav__brand span { display: none; }
   }

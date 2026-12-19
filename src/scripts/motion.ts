@@ -16,7 +16,7 @@ declare global {
 
 function init() {
   if (typeof window === "undefined") return;
-  if (window.__markamdMotionInit) return;
+  if (window.__markamdMotionInit || document.querySelector("[data-story]")) return;
   window.__markamdMotionInit = true;
 
   // accessibility: bail if user prefers reduced motion
